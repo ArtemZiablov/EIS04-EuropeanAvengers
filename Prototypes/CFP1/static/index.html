@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CFP1 — Packs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<header><h1>CFP1 · Course pack → topics → questions</h1></header>
+<main>
+  <div class="card">
+    <h3>New course pack</h3>
+    <form id="form">
+      <div class="row"><input type="text" name="name" placeholder="Pack name" required></div>
+      <div id="newPicker" style="margin:10px 0"></div>
+      <button type="submit" id="submitNew" disabled>Upload &amp; process</button>
+      <p class="muted">Old .ppt is not supported — save as .pptx or PDF.</p>
+      <div id="formError" class="error"></div>
+    </form>
+  </div>
+  <div id="packs"></div>
+</main>
+<script src="/js/api.js"></script>
+<script src="/js/filepicker.js"></script>
+<script>
+const box = document.getElementById("packs");
+const cards = new Map();   // pack id -> { el, picker }   (cards persist so staged files survive polling)
+
+const newPicker = createFilePicker(document.getElementById("newPicker"), n => { document.getElementById("submitNew").disabled = !n; });
+document.getElementById("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = document.getElementById("formError"); err.textContent = "";
+  const fd = new FormData();
+  fd.append("name", e.target.elements.name.value);
+  newPicker.getFiles().forEach(f => fd.append("files", f, f.name));
+  try { await api("/api/packs", { method: "POST", body: fd }); e.target.reset(); newPicker.clear(); load(); }
+  catch (ex) { err.textContent = ex.message; }
+});
+
+async function rerun(id) {
+  if (!confirm("Re-generate topics, questions and links with the current model and prompts?")) return;
+  try { await api(`/api/packs/${id}/rerun`, { method: "POST" }); }
+  catch (e) {
+    if (!/raters/.test(e.message)) return alert(e.message);
+    if (!confirm("This pack already has raters. Re-running DELETES all their ratings. Continue?")) return;
+    await api(`/api/packs/${id}/rerun?force=true`, { method: "POST" });
+  }
+  load();
+}
+async function del(id) { if (confirm("Delete this pack and all ratings?")) { await api("/api/packs/" + id, { method: "DELETE" }); cards.get(id)?.el.remove(); cards.delete(id); load(); } }
+
+function toggleAdd(id) { const p = cards.get(id).el.querySelector(".addpanel"); p.hidden = !p.hidden; }
+async function uploadMore(id) {
+  const c = cards.get(id), err = c.el.querySelector(".addErr"); err.textContent = "";
+  try {
+    const raters = await api(`/api/packs/${id}/raters`);
+    if (raters.length && !confirm("This pack already has raters. The topic cap is re-applied across old and new topics: new questions may be added to their rating set, and a topic that loses its place is removed together with its ratings. Continue?")) return;
+    const fd = new FormData();
+    c.picker.getFiles().forEach(f => fd.append("files", f, f.name));
+    await api(`/api/packs/${id}/files`, { method: "POST", body: fd });
+    c.picker.clear(); c.el.querySelector(".addpanel").hidden = true; load();
+  } catch (e) { err.textContent = e.message; }
+}
+
+function dynamic(p) {
+  const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
+  const ready = p.status === "ready";
+  return `
+    <div class="row"><strong>${esc(p.name)}</strong><span class="badge">${esc(p.status)}</span>
+      <span class="muted">${esc(p.model)} · ${esc(p.prompt_version)}</span></div>
+    ${p.status === "processing" ? `<div class="bar"><div style="width:${pct}%"></div></div><div class="muted">${esc(p.message)}</div>` : `<div class="muted">${esc(p.message || "")}</div>`}
+    ${p.error ? `<div class="${ready ? "warning" : "error"}">${esc(p.error)}</div>` : ""}
+    <div class="row" style="margin-top:8px">
+      ${ready ? `<a class="btn" href="/pack.html?id=${p.id}">Explore</a><a class="btn" href="/rate.html?pack=${p.id}">Rate</a><a class="btn secondary" href="/results.html?id=${p.id}">Results</a>` : ""}
+      ${p.status === "error" ? `<a class="btn secondary" href="/pack.html?id=${p.id}">Partial results</a>` : ""}
+      ${p.status !== "processing" ? `<button class="secondary" onclick="toggleAdd(${p.id})">Add files</button><button class="secondary" onclick="rerun(${p.id})">Re-run</button>` : ""}
+      <button class="secondary" onclick="del(${p.id})">Delete</button>
+    </div>`;
+}
+
+function ensureCard(p) {
+  let c = cards.get(p.id);
+  if (c) return c;
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<div class="dyn"></div>
+    <div class="addpanel" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <strong>Add documents to this pack</strong><div class="picker" style="margin:8px 0"></div>
+      <button type="button" class="upload" disabled>Upload to pack</button>
+      <span class="muted">Only the new files are processed; the best topics across old and new are re-picked.</span>
+      <div class="error addErr"></div></div>`;
+  const upload = el.querySelector(".upload");
+  const picker = createFilePicker(el.querySelector(".picker"), n => { upload.disabled = !n; });
+  upload.onclick = () => uploadMore(p.id);
+  c = { el, picker };
+  cards.set(p.id, c);
+  return c;
+}
+
+async function load() {
+  const packs = await api("/api/packs");
+  const ids = new Set(packs.map(p => p.id));
+  for (const [id, c] of cards) if (!ids.has(id)) { c.el.remove(); cards.delete(id); }
+  packs.forEach((p, i) => {
+    const c = ensureCard(p);
+    c.el.querySelector(".dyn").innerHTML = dynamic(p);
+    if (box.children[i] !== c.el) box.insertBefore(c.el, box.children[i] || null);
+  });
+  if (!packs.length) box.innerHTML = '<p class="muted">No packs yet.</p>';
+  else box.querySelectorAll("p.muted").forEach(x => x.remove());
+  if (packs.some(p => p.status === "processing")) setTimeout(load, 2000);
+}
+load();
+</script>
+</body></html>

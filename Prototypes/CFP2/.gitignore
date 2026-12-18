@@ -1,0 +1,9 @@
+recordings/
+__pycache__/
+transcripts.csv
+results.csv
+prompt.txt
+prompts/
+labels.xlsx
+labels.tmp.xlsx
+~$labels.xlsx

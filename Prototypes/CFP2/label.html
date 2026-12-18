@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFP2 Labeling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1 class="brand"><span class="brand-dot"></span>CFP2 Labeling</h1>
+  <div class="chips">
+    <span class="chip" id="who"></span>
+    <span class="chip" id="progress"></span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tag">Rubric</div>
+    <ul class="rubric">
+      <li><b>solid</b> - correct, and you could follow it first time</li>
+      <li><b>shaky</b> - partly right, or right but hard to follow</li>
+      <li><b>weak</b> - wrong, or too confused to assess</li>
+    </ul>
+  </section>
+
+  <div id="answers"></div>
+
+  <a class="btn primary" href="/">Next participant</a>
+  <p class="msg" id="msg" role="status"></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const participant = new URLSearchParams(location.search).get("p") || "";
+const isHuman = judge => judge.startsWith("human_");
+
+let total = 0;
+
+function say(text, isError = false) {
+  $("msg").textContent = text;
+  $("msg").className = "msg" + (isError ? " err" : "");
+}
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function progress() {
+  const filled = [...document.querySelectorAll("select")].filter(s => s.value).length;
+  $("progress").textContent = `${filled} of ${total} labeled`;
+}
+
+async function saveLabel(id, judge, select) {
+  try {
+    const res = await fetch("/label", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, judge, label: select.value }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    select.dataset.saved = select.value;
+    say("");
+  } catch (e) {
+    select.value = select.dataset.saved;
+    say("Not saved: " + e.message, true);
+  }
+  select.className = select.value;
+  progress();
+}
+
+function judgeSelect(answer, judge, labels) {
+  const key = `${answer.id}-${judge}`;
+  const select = el("select", { id: key }, new Option("-", ""), ...labels.map(l => new Option(l, l)));
+  select.value = select.dataset.saved = select.className = answer.labels[judge];
+  select.onchange = () => saveLabel(answer.id, judge, select);
+  return el("div", {}, el("label", { htmlFor: key, textContent: judge }), select);
+}
+
+function copyButton(answer) {
+  const label = answer.transcribed ? "Copy prompt" : "No transcript";
+  const button = el("button", { type: "button", textContent: label, disabled: !answer.transcribed });
+  button.onclick = async () => {
+    try {
+      const res = await fetch("/prompt?id=" + encodeURIComponent(answer.id));
+      if (!res.ok) throw new Error((await res.json()).error);
+      await navigator.clipboard.writeText(await res.text());
+      button.textContent = "Copied";
+      setTimeout(() => button.textContent = label, 1500);
+    } catch (e) {
+      say("Not copied: " + e.message, true);
+    }
+  };
+  return button;
+}
+
+function card(answer, i, data) {
+  const selects = test => data.judges.filter(test).map(j => judgeSelect(answer, j, data.labels));
+  return el("section", { className: "card" },
+    el("div", { className: "tag", textContent: `Question ${i + 1} of ${data.answers.length} / ${answer.level} / ${answer.topic}` }),
+    el("h2", { textContent: answer.prompt }),
+    el("details", {}, el("summary", { textContent: "Show the key" }), `${data.key_guide} ${answer.key}`),
+    el("div", { className: "group" },
+      el("div", { className: "group-head" }, el("div", { className: "tag", textContent: "Human raters: audio only" })),
+      el("audio", { controls: true, preload: "none", src: "/audio?id=" + encodeURIComponent(answer.id) }),
+      el("div", { className: "judges" }, ...selects(isHuman))),
+    el("div", { className: "group" },
+      el("div", { className: "group-head" },
+        el("div", { className: "tag", textContent: "Chat models: transcript only" }), copyButton(answer)),
+      el("p", { className: "hint", textContent: "Paste into a fresh chat, one answer per chat." }),
+      el("div", { className: "judges" }, ...selects(j => !isHuman(j)))));
+}
+
+async function init() {
+  $("who").textContent = participant || "no participant";
+  try {
+    const res = await fetch("/answers?p=" + encodeURIComponent(participant));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    total = data.answers.length * data.judges.length;
+    $("answers").replaceChildren(...data.answers.map((a, i) => card(a, i, data)));
+    progress();
+    if (!data.answers.length) say("No recorded answers for this participant.", true);
+  } catch (e) {
+    say("Could not load the answers: " + e.message, true);
+  }
+}
+
+init();
+</script>
+</body>
+</html>

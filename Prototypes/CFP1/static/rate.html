@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CFP1 — Rate</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<header><a href="/">← Packs</a><h1>Rating</h1><span class="muted" id="who"></span></header>
+<main>
+  <div id="err" class="error"></div>
+  <div id="start" class="card">
+    <h3>Who are you?</h3>
+    <div class="row"><input type="text" id="name" placeholder="Your name"><button id="go">Start / resume</button></div>
+    <p class="muted" id="existing"></p>
+    <p class="muted">Your ratings save automatically. Please do not look at the other rater's answers or the results while rating.</p>
+  </div>
+  <div id="stage" hidden></div>
+</main>
+<script src="/js/api.js"></script>
+<script src="/js/rate.js"></script>
+</body></html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CFP1 — Explore</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  #graphWrap { display:flex; gap:16px; }
+  #graph { flex:1; height:600px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  #panel { width:340px; max-height:600px; overflow:auto; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+  .legend span { margin-right:12px; font-size:13px; }
+</style></head>
+<body>
+<header><a href="/">← Packs</a><h1 id="title">Pack</h1><span class="muted" id="meta"></span></header>
+<main>
+  <div id="err" class="error"></div>
+  <div class="tabs card"><button id="tabGraph" class="active">Graph</button><button id="tabList" class="secondary">List</button></div>
+  <div id="graphTab">
+    <div class="card row">
+      <label><input type="checkbox" id="showWithin" checked> within links (solid)</label>
+      <label><input type="checkbox" id="showCross" checked> cross links (dashed)</label>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div id="graphWrap"><div id="graph"></div><div id="panel" class="card">Click a node.</div></div>
+  </div>
+  <div id="listTab" hidden></div>
+</main>
+<script src="https://unpkg.com/force-graph"></script>
+<script src="/js/api.js"></script>
+<script src="/js/list.js"></script>
+<script src="/js/graph.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get("id");
+(async () => {
+  try {
+    const data = await api("/api/packs/" + id);
+    document.getElementById("title").textContent = data.pack.name;
+    document.getElementById("meta").textContent = `model ${data.pack.model} · prompts ${data.pack.prompt_version} · num_ctx ${data.pack.num_ctx} · max topics ${data.pack.max_topics || "no cap"}`;
+    if (data.pack.error) {
+      const err = document.getElementById("err");
+      err.textContent = data.pack.error;
+      if (data.pack.status === "ready") err.className = "warning";
+    }
+    renderList(document.getElementById("listTab"), data);
+    initGraph(data);
+  } catch (e) { document.getElementById("err").textContent = e.message; }
+})();
+function show(tab) {
+  document.getElementById("graphTab").hidden = tab !== "graph";
+  document.getElementById("listTab").hidden = tab !== "list";
+  document.getElementById("tabGraph").className = tab === "graph" ? "active" : "secondary";
+  document.getElementById("tabList").className = tab === "list" ? "active" : "secondary";
+  if (tab === "graph") resizeGraph();
+}
+document.getElementById("tabGraph").onclick = () => show("graph");
+document.getElementById("tabList").onclick = () => show("list");
+</script>
+</body></html>

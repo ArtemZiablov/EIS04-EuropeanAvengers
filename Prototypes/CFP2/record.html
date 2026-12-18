@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFP2 Recorder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1 class="brand"><span class="brand-dot"></span>CFP2 Recorder</h1>
+  <div class="chips"><span class="chip" id="who">no participant</span></div>
+</header>
+
+<main>
+  <form id="setup" class="card">
+    <div><label for="pname">Name</label><input id="pname" placeholder="Anna Jensen" autocomplete="off" required maxlength="60"></div>
+    <div><label for="field">Field</label><select id="field" required></select></div>
+    <button class="primary" type="submit">Start</button>
+  </form>
+
+  <section id="session" hidden>
+    <nav class="steps" id="steps" aria-label="Questions"></nav>
+
+    <div class="card">
+      <div class="tag" id="topic"></div>
+      <h2 id="prompt"></h2>
+
+      <div class="deck">
+        <span class="clock" id="clock" aria-live="off">0:00</span>
+        <button class="rec" id="rec">Record</button>
+        <span class="spacer"></span>
+        <button id="retake" disabled>Re-take</button>
+        <button class="primary" id="save" disabled>Save &amp; next</button>
+      </div>
+      <audio id="playback" controls hidden></audio>
+    </div>
+  </section>
+
+  <section class="card" id="wait" hidden>
+    <div class="tag">All answers saved</div>
+    <h2 id="waitmsg"></h2>
+  </section>
+
+  <a class="btn primary" id="tolabel" hidden>Go to labeling</a>
+  <p class="msg" id="msg" role="status"></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
+
+let questions = [];   // this participant's 4 questions
+let all = [];
+let participant = "";
+let index = 0;
+let done = new Set();
+let stream = null, recorder = null, chunks = [], take = null, timer = null, startedAt = 0;
+
+function say(text, isError = false) {
+  $("msg").textContent = text;
+  $("msg").className = "msg" + (isError ? " err" : "");
+}
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body;
+}
+
+async function init() {
+  try {
+    all = await getJSON("/questions.json");
+  } catch (e) {
+    return say("Could not load questions: " + e.message, true);
+  }
+  for (const f of [...new Set(all.map(q => q.field))]) $("field").add(new Option(f, f));
+}
+
+$("setup").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  participant = $("pname").value.trim().replace(/\s+/g, " ");
+  questions = all.filter(q => q.field === $("field").value);
+  try {
+    stream ??= await navigator.mediaDevices.getUserMedia({ audio: true });
+    done = new Set((await getJSON("/status?p=" + encodeURIComponent(participant))).done);
+  } catch (e) {
+    return say(e.name === "NotAllowedError" ? "Microphone access was blocked." : e.message, true);
+  }
+  $("who").textContent = `${participant} / ${$("field").value}`;
+  $("tolabel").href = "/label?p=" + encodeURIComponent(participant);
+  $("tolabel").hidden = !questions.every(q => done.has(q.id));
+  $("setup").hidden = true;
+  $("session").hidden = false;
+  show(Math.max(0, questions.findIndex(q => !done.has(q.id))));
+});
+
+function renderSteps() {
+  $("steps").replaceChildren(...questions.map((q, i) => {
+    const b = document.createElement("button");
+    b.textContent = `${i + 1} ${q.topic}`;
+    if (done.has(q.id)) b.className = "tick";
+    if (i === index) b.setAttribute("aria-current", "step");
+    b.disabled = recording();
+    b.onclick = () => (!take || confirm("Discard the unsaved take?")) && show(i);
+    return b;
+  }));
+}
+
+function show(i) {
+  index = i;
+  const q = questions[i];
+  $("topic").textContent = `Question ${i + 1} of ${questions.length} / ${q.level} / ${q.topic}` + (done.has(q.id) ? " / recorded" : "");
+  $("prompt").textContent = q.prompt;
+  $("save").textContent = questions.every(x => x === q || done.has(x.id)) ? "Save & finish" : "Save & next";
+  discard();
+  say(done.has(q.id) ? "Already recorded. A new take will replace it." : "");
+}
+
+function recording() { return recorder?.state === "recording"; }
+
+function discard() {
+  take = null;
+  $("playback").hidden = true;
+  $("playback").removeAttribute("src");
+  $("clock").textContent = "0:00";
+  $("retake").disabled = $("save").disabled = true;
+  renderSteps();
+}
+
+function tick() {
+  const s = Math.floor((Date.now() - startedAt) / 1000);
+  $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+$("rec").onclick = () => recording() ? recorder.stop() : start();
+
+function start() {
+  discard();
+  const mimeType = TYPES.find(t => MediaRecorder.isTypeSupported(t)) || "";
+  recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+  chunks = [];
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    clearInterval(timer);
+    $("clock").classList.remove("on");
+    $("rec").classList.remove("on");
+    $("rec").textContent = "Record";
+    take = new Blob(chunks, { type: recorder.mimeType });
+    $("playback").src = URL.createObjectURL(take);
+    $("playback").hidden = false;
+    $("retake").disabled = $("save").disabled = false;
+    renderSteps();
+    say("Listen back, then save or re-take.");
+  };
+  recorder.start();
+  startedAt = Date.now();
+  timer = setInterval(tick, 250);
+  $("clock").classList.add("on");
+  $("rec").classList.add("on");
+  $("rec").textContent = "Stop";
+  renderSteps();
+  say("Recording.");
+}
+
+$("retake").onclick = () => { discard(); say("Take discarded."); };
+
+$("save").onclick = async () => {
+  const q = questions[index];
+  const url = `/save?p=${encodeURIComponent(participant)}&q=${encodeURIComponent(q.id)}`;
+  const post = u => fetch(u, { method: "POST", headers: { "Content-Type": take.type }, body: take });
+  $("save").disabled = true;
+  try {
+    let res = await post(url);
+    if (res.status === 409 && confirm(`${participant} already has an answer to "${q.topic}". Replace it?`)) {
+      res = await post(url + "&overwrite=1");
+    }
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    done.add(q.id);
+    const next = questions.findIndex(x => !done.has(x.id));
+    if (next === -1) discard(); else show(next);
+    say(`Saved ${body.saved}.` + (body.warning ? ` Warning: ${body.warning}` : ""), Boolean(body.warning));
+    if (next === -1) await finish();
+  } catch (e) {
+    $("save").disabled = false;
+    say("Not saved: " + e.message, true);
+  }
+};
+
+// Every answer is saved: wait for the transcripts, then hand over to the judges.
+async function finish() {
+  const url = "/status?p=" + encodeURIComponent(participant);
+  $("session").hidden = $("tolabel").hidden = true;
+  $("wait").hidden = false;
+  try {
+    for (;;) {
+      const s = await getJSON(url);
+      const ready = questions.filter(q => s.transcribed.includes(q.id)).length;
+      $("waitmsg").textContent = `Transcribing answers: ${ready} of ${questions.length} done`;
+      if (ready === questions.length) return location.assign($("tolabel").href);
+      const failed = questions.filter(q => q.id in s.failed).map(q => `${q.topic}: ${s.failed[q.id]}`);
+      if (failed.length) throw new Error(failed.join("; "));
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  } catch (e) {
+    $("tolabel").hidden = false;
+    say("Transcription failed, but the audio is saved and labels can still be picked. " + e.message, true);
+  }
+}
+
+window.addEventListener("beforeunload", e => { if (take || recording()) e.preventDefault(); });
+init();
+</script>
+</body>
+</html>

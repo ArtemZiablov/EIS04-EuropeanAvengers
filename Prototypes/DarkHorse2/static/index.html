@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oral Exam Practice</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="setup">
+      <h1>Oral exam practice</h1>
+      <label for="count">Number of questions</label>
+      <input id="count" type="number" min="1" step="1" value="2">
+      <label for="topics">Enter your topics, one per line (at least the number of questions)</label>
+      <textarea id="topics" rows="6"></textarea>
+      <button id="start">Start</button>
+    </section>
+
+    <section id="exam" hidden>
+      <p id="progress"></p>
+      <h1 id="topic"></h1>
+      <p id="clock">0:00</p>
+      <div id="bar"><div id="marker"></div></div>
+      <div id="ticks"></div>
+      <p id="silence"></p>
+    </section>
+
+    <section id="results" hidden>
+      <h1>Results</h1>
+      <table>
+        <thead><tr><th>Topic</th><th>Grade</th><th>Reason</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

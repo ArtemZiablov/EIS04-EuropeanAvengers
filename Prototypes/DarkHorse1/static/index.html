@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Argue Against the AI – DarkHorse 1</title>
+  <meta name="description" content="An oral exam prototype where the AI makes deliberate mistakes and students must detect and correct them.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <main>
+
+    <!-- ── SETUP ── -->
+    <section id="setup">
+      <div class="card setup-card">
+        <div class="logo-row">
+          <span class="logo-icon" aria-hidden="true">🎯</span>
+          <h1>Argue Against the AI</h1>
+        </div>
+        <p class="subtitle">
+          The AI will make statements about your topics — some containing deliberate mistakes.
+          Your job: listen carefully and push back when something is wrong.
+        </p>
+
+        <div class="field">
+          <label for="count">Number of topics</label>
+          <input id="count" type="number" min="1" step="1" value="2">
+        </div>
+
+        <div class="field">
+          <label for="topics">Topics — one per line (at least as many as above)</label>
+          <textarea id="topics" rows="6" placeholder="e.g.&#10;Machine Learning&#10;REST APIs&#10;TCP/IP"></textarea>
+        </div>
+
+        <button id="start-btn" class="btn-primary">Start session</button>
+        <p id="setup-status" class="status-line" role="status"></p>
+      </div>
+    </section>
+
+    <!-- ── EXAM ── -->
+    <section id="exam" hidden>
+      <div class="card exam-card">
+
+        <!-- Progress header -->
+        <div class="exam-header">
+          <span id="topic-progress" class="tag">Topic 1 of 1</span>
+          <span id="stmt-progress" class="tag tag-alt">Statement 1 of 2</span>
+        </div>
+
+        <h2 id="topic-name" class="topic-name"></h2>
+
+        <!-- AI statement bubble -->
+        <div id="statement-bubble" class="bubble bubble-ai" hidden>
+          <div class="bubble-label">
+            <span class="dot dot-ai" aria-hidden="true"></span> AI says…
+          </div>
+          <p id="statement-text"></p>
+        </div>
+
+        <!-- State indicator -->
+        <div id="state-indicator" class="state-indicator">
+          <div class="spinner" aria-hidden="true"></div>
+          <span id="state-label">Generating statement…</span>
+        </div>
+
+        <!-- Silence countdown (shown only when listening) -->
+        <div id="silence-row" class="silence-row" hidden>
+          <div class="silence-bar-wrap">
+            <div id="silence-bar" class="silence-bar"></div>
+          </div>
+          <span id="silence-label" class="silence-label">8s</span>
+        </div>
+
+        <!-- Disagree hint -->
+        <p id="disagree-hint" class="hint" hidden>
+          Just start speaking to argue back. Your answer ends after <strong>8 seconds of silence</strong>.
+        </p>
+
+        <p id="exam-status" class="status-line" role="status"></p>
+      </div>
+    </section>
+
+    <!-- ── RESULTS ── -->
+    <section id="results" hidden>
+      <div class="card results-card">
+        <h1>Session Results</h1>
+        <p class="subtitle">Here is how well you argued against the AI's mistakes.</p>
+        <div id="results-body"></div>
+        <button id="restart-btn" class="btn-secondary">Start new session</button>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

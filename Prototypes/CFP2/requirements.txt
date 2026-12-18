@@ -1,0 +1,5 @@
+# record.py, rate.py and compare.py share labels.xlsx through openpyxl.
+openpyxl
+faster-whisper==1.2.1   # rate.py only
+av<16    # av 19 breaks faster-whisper 1.2.1; 15 works
+pytest

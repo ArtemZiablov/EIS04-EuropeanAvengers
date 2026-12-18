@@ -1,0 +1,132 @@
+:root {
+  --ok: #2e9d50;
+  --warn: #e0a100;
+  --bad: #d23b3b;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #d9d9de;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: #fafafa;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+[hidden] {
+  display: none;
+}
+
+input,
+textarea,
+button {
+  font: inherit;
+}
+
+input,
+textarea {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+button {
+  align-self: flex-start;
+  padding: 8px 24px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--text);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#exam {
+  align-items: center;
+  text-align: center;
+}
+
+#progress,
+#status {
+  color: var(--muted);
+}
+
+#clock {
+  margin: 0;
+  font-size: 7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--bad);
+}
+
+#clock.ok {
+  color: var(--ok);
+}
+
+#clock.warn {
+  color: var(--warn);
+}
+
+#clock.bad {
+  color: var(--bad);
+}
+
+#bar {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+}
+
+#marker {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 20px;
+  margin-left: -2px;
+  background: var(--text);
+}
+
+#silence {
+  min-height: 1.5em;
+  font-size: 1.5rem;
+  color: var(--muted);
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+#ticks {
+  position: relative;
+  width: 100%;
+  height: 1.5em;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+#ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
