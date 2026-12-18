@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1104 1072" width="1104" height="1072" role="img" aria-label="Exploration map placing six prototypes across comfort, stretch, risk and dark zones">
+  <style>
+    text { font-family: 'Fira Sans', 'Segoe UI', Arial, sans-serif; fill: #141413; }
+    .z { font-size: 24px; font-weight: 600; }
+    .a { font-size: 16px; }
+    .s { font-size: 20px; font-weight: 600; }
+    .c { font-size: 13px; text-anchor: middle; }
+    .b { font-weight: 600; }
+    .w { fill: #FFFFFF; }
+    .card { stroke: #141413; stroke-width: 2; }
+  </style>
+  <rect width="1104" height="1072" fill="#FFFFFF"/>
+
+  <text x="64" y="84" font-size="40" font-weight="600">Exploration map</text>
+  <text x="396" y="82" font-size="18" style="fill: #4A4A48">Expected positions, before testing</text>
+
+  <g transform="translate(240 140)">
+    <rect width="800" height="800" fill="#7A7A78"/>
+    <path d="M 0 800 L 0 0 A 800 800 0 0 1 800 800 Z" fill="#A9A9A6" stroke="#141413" stroke-width="3"/>
+    <path d="M 0 800 L 0 184 A 616 616 0 0 1 616 800 Z" fill="#DCDCDA" stroke="#141413" stroke-width="3"/>
+    <path d="M 0 800 L 0 352 A 448 448 0 0 1 448 800 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3"/>
+    <g fill="none" stroke="#141413" stroke-width="4" stroke-linecap="round">
+      <path d="M 0 -18 L 0 816"/>
+      <path d="M -14 800 L 800 800"/>
+      <path d="M 800 -6 L 800 800"/>
+      <path d="M 0 0 L 836 0"/>
+      <path d="M -12 400 L 24 400"/>
+      <path d="M 400 782 L 400 832"/>
+    </g>
+  </g>
+
+  <g class="a" text-anchor="end">
+    <text x="224" y="156"><tspan x="224">Things unknown,</tspan><tspan x="224" dy="22">new functions</tspan><tspan x="224" dy="22">or technologies</tspan></text>
+    <text x="224" y="888"><tspan x="224">Feasible,</tspan><tspan x="224" dy="22">available functions</tspan><tspan x="224" dy="22">or technologies</tspan></text>
+    <text x="1040" y="966"><tspan x="1040">New behavior</tspan><tspan x="1040" dy="22">is required</tspan></text>
+  </g>
+  <text class="s" text-anchor="middle" transform="translate(212 550) rotate(-90)">Novelty level</text>
+  <text class="a" x="252" y="966">Familiar, well-known behavior</text>
+  <text class="s" x="654" y="968">Change</text>
+
+  <g class="z">
+    <text x="262" y="586"><tspan x="262">Comfort</tspan><tspan x="262" dy="30">zone</tspan></text>
+    <text x="262" y="394"><tspan x="262">Stretch</tspan><tspan x="262" dy="30">zone</tspan></text>
+    <text x="262" y="226"><tspan x="262">Risk</tspan><tspan x="262" dy="30">zone</tspan></text>
+    <text x="900" y="222"><tspan x="900">Dark</tspan><tspan x="900" dy="30">zone</tspan></text>
+  </g>
+
+  <rect class="card" x="280" y="674" width="160" height="52" rx="4" fill="#BFE3F5"/>
+  <text class="c b" x="360" y="696">CFP 1</text><text class="c" x="360" y="715">From my material</text>
+  <rect class="card" x="400" y="434" width="160" height="52" rx="4" fill="#BFE3F5"/>
+  <text class="c b" x="480" y="456">CFP 2</text><text class="c" x="480" y="475">Clear or not?</text>
+  <rect class="card" x="640" y="634" width="160" height="52" rx="4" fill="#F7B39A"/>
+  <text class="c b" x="720" y="656">CEP 1</text><text class="c" x="720" y="675">The TTS examiner</text>
+  <rect class="card" x="480" y="794" width="160" height="52" rx="4" fill="#F7B39A"/>
+  <text class="c b" x="560" y="816">CEP 2</text><text class="c" x="560" y="835">What the feedback says</text>
+  <rect class="card" x="626" y="354" width="160" height="52" rx="4" fill="#141413"/>
+  <text class="c b w" x="706" y="376">Dark Horse 2</text><text class="c w" x="706" y="395">No questions at all</text>
+  <rect class="card" x="840" y="338" width="160" height="52" rx="4" fill="#141413"/>
+  <text class="c b w" x="920" y="360">Dark Horse 1</text><text class="c w" x="920" y="379">Argue against AI</text>
+</svg>
