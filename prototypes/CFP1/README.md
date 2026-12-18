@@ -1,10 +1,67 @@
-# CFP 1 — Course pack → topic map → questions
+# CFP 1: From my material
 
-Local prototype testing whether an LLM can turn a real course pack into topics, exam-like questions and topic links. Two raters score the output; the app computes the numbers that confirm or reject the hypothesis. See `CLAUDE.md` for the full spec.
+A question-generation prototype that tests the first step of the whole product. The student uploads their own course material, and a local LLM turns it into a topic map with three exam-like questions per topic and links between related topics. Students then rate the generated questions and links blind, without seeing the model's own labels.
+
+## Idea
+
+Our concept is an AI examiner that questions a student aloud on their own course material. Voice, pressure and feedback all depend on one step working first: getting sensible exam questions out of a real course pack. This prototype isolates that step.
+
+The pipeline splits the uploaded files into chapters, asks the model to segment each chapter into topics, ranks all topics by exam importance and keeps the three most important. Each of those topics gets three questions, and the model proposes links between topics where understanding one helps with the other.
+
+The question prompt is deliberately neutral, the kind of prompt the real product would plausibly use: "You are an examiner for an oral university exam. Write 3 questions a student could be asked about this topic, based only on the material." It is not tuned to avoid definition questions, because the test is about what the model does by default.
+
+## What we want to test
+
+Whether an LLM can turn a real course pack into questions that are relevant, exam-like and answerable from the material, and whether the links it proposes between topics make sense.
+
+## What we expect
+
+The questions are mostly relevant but lean towards recall and definitions. There are few "why" or "how" questions and few that connect topics. Links make sense within a chapter but feel random across chapters.
+
+## Rating
+
+Raters work through two parts in the app.
+
+- **Questions:** each question is rated Yes or No on three criteria: **relevant**, **exam-like** and **answerable from the material**. A "Show source" toggle reveals the slides or pages the topic came from. The rater also tags the question type (recall, why, how or linking) without seeing the model's own tag.
+- **Links:** each link between two topics is scored from 1 (no sense) to 5 (clearly makes sense).
+
+To keep the test fair, item order is shuffled per rater. The model's question types, whether a link is within or across chapters, and the model's reason for a link are all hidden. Raters cannot see each other's answers.
+
+The results page compares the measured values with the hypothesis, using thresholds that were fixed before rating began:
+
+| Hypothesis part | Metric | Threshold |
+|---|---|---|
+| Questions are mostly relevant | % relevant (both raters) | at least 70% |
+| Lean towards recall | % recall (rater tags) | at least 50% |
+| Few why/how questions | % why + how | at most 30% |
+| Few linking questions | % linking | at most 10% |
+| Links make sense within a chapter | mean within-chapter score | at least 3.5 |
+| Cross-chapter links feel random | mean cross-chapter score | at most 2.5 |
+
+Agreement between raters is reported as Cohen's kappa, and all ratings can be exported as CSV.
+
+## Implementation
+
+Everything runs locally, so no course material leaves the machine. A FastAPI backend extracts text from PDF (PyMuPDF), PowerPoint `.pptx`, Markdown and plain text, and stores everything in SQLite. An Ollama-served 8B model (`qwen3:8b` by default) runs each pipeline step with a JSON schema for structured output, and every response is validated in code: ranges must cover the chapter, invented ids are rejected, and whether a link is within or across chapters is computed in code, never asked of the model. The pipeline runs in the background while the page shows progress.
+
+The frontend is plain HTML and JavaScript with four pages:
+
+- **Packs:** upload files and follow the progress.
+- **Explore:** a topic graph (force-graph) and a list of chapters, topics and questions. This page is for the team only.
+- **Rate:** the blind rating screens.
+- **Results:** metrics, rater agreement, the hypothesis verdicts and CSV export.
+
+The full specification is in `CLAUDE.md`.
+
+## Requirements
+
+- Python 3.11 or newer.
+- [Ollama](https://ollama.com) with the `qwen3:8b` model (about 5 GB). Developed on a MacBook Air M3 with 16 GB RAM.
+- A browser (Chrome or Safari).
 
 ## Run
 
-```bash
+```sh
 # 1. Ollama (once)
 brew install ollama            # or the Mac app from https://ollama.com
 ollama pull qwen3:8b
@@ -14,14 +71,15 @@ ollama serve                   # skip if the Ollama app is already running
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-# open http://localhost:8000
 ```
 
-Keep the Mac plugged in and awake while a pack is processing (several minutes with a local 8B model).
+Open http://localhost:8000.
 
-**Raters on their own laptops:** run with `--host 0.0.0.0`, find the Mac's IP (System Settings → Wi-Fi → Details) and open `http://<ip>:8000` on the same network.
+Processing a pack takes several minutes with a local 8B model, so keep the laptop plugged in and awake. To let raters use their own laptops, start the app with `--host 0.0.0.0` and have them open `http://<laptop-ip>:8000` on the same network.
 
-## Configuration (environment variables)
+## Configuration
+
+Environment variables:
 
 | Variable | Default |
 |---|---|
@@ -29,36 +87,42 @@ Keep the Mac plugged in and awake while a pack is processing (several minutes wi
 | `OLLAMA_MODEL` | `qwen3:8b` |
 | `OLLAMA_NUM_CTX` | `8192` |
 | `OLLAMA_TEMPERATURE` | `0.3` |
-| `MAX_TOPICS` | `3` (experiment mode: keep only the N most important topics per pack; `0` = no cap) |
+| `MAX_TOPICS` | `3` (topics kept per pack, `0` = no cap) |
 | `SHOW_LINK_REASON_TO_RATERS` | `false` |
-| `TH_RELEVANT_MIN`, `TH_RECALL_MIN`, `TH_WHY_HOW_MAX`, `TH_LINKING_MAX`, `TH_WITHIN_MEAN_MIN`, `TH_CROSS_MEAN_MAX` | 70, 50, 30, 10, 3.5, 2.5 |
+| `TH_RELEVANT_MIN`, `TH_RECALL_MIN`, `TH_WHY_HOW_MAX`, `TH_LINKING_MAX`, `TH_WITHIN_MEAN_MIN`, `TH_CROSS_MEAN_MAX` | `70`, `50`, `30`, `10`, `3.5`, `2.5` |
 
-**Set the hypothesis thresholds before rating starts.** Changing them afterwards biases the test.
+Set the hypothesis thresholds before rating starts. Changing them afterwards biases the test.
 
 ## Using it
 
-1. **Packs page:** build the upload list with **Add files**, **Add folder** or drag & drop (each pick is appended, so files can come from many folders; ✕ removes one), then upload. Watch progress. **Add files** on a pack card adds documents later: only the new files are processed; existing topics, questions and ratings are kept, and new links to old topics are proposed. If raters already exist, the rating set grows (raters see the new items when they resume), which changes the test set mid-rating, so avoid it once rating has started. A filename already in the pack is refused.
-2. **Explore** (graph + list) is for the team only — it shows LLM question types and link scope. **Raters must not open it** before rating.
-3. **Rate:** each rater opens `rate.html?pack=<id>` (the Rate button), enters their name, rates Part A (questions) then Part B (links). Ratings autosave; entering the same name resumes. Item order is shuffled per rater; LLM types, link scope and (by default) link reasons are hidden.
-4. **Results:** metrics, Cohen's kappa, hypothesis verdicts and CSV export. Open only after both raters are done.
+1. **Upload** a course pack on the Packs page and wait until it is ready. Files can be added to a pack later, but avoid that once rating has started, because it changes the test set.
+2. **Explore** the result as a team. Raters must not open this page before rating, since it shows the model's question types and link scopes.
+3. **Rate:** each rater opens the Rate link, enters their name and rates the questions, then the links. Ratings save automatically, and entering the same name again resumes.
+4. **Results:** open only after all raters are done.
+
+The model, prompt version and topic cap are stored on every pack and shown on the Explore and Results pages.
 
 ## Tests
 
-```bash
-pytest        # no real model calls; the LLM is mocked
-python scripts/llm_smoke.py   # real call to Ollama
+```sh
+pytest                        # the LLM is mocked, no model calls
+python scripts/llm_smoke.py   # one real call to Ollama
 ```
-
-## Experiment mode (3 topics per pack)
-
-With `MAX_TOPICS=3` (default) the pipeline still segments every chapter, then one LLM call ranks all topics by exam importance and keeps the best 3 (at most 2 from one chapter when the pack has several, so both within- and cross-chapter links can occur). Only those get questions (9 in total) and links. The other topics stay stored as candidates; when files are added, the best 3 across old and new topics are picked again (a topic that loses its place loses its questions and ratings). Packs made before this mode keep all their topics until re-run. The cap is recorded on every pack and shown on the Explore and Results pages.
-
-Caveats for the report: the topic choice is an LLM decision and shapes which questions exist; 3 topics give at most 3 links, so link statistics are thin, and a single-chapter pack can only produce "within" links.
 
 ## Known limitations
 
-- No OCR: scanned PDF pages are skipped with a warning. Old `.ppt` is not supported.
-- A small local model tends to produce more recall questions than a large cloud model; the model and prompt version are stored on every pack and in the CSV, so mention them in the report.
-- The question prompt is deliberately neutral (baseline). Tuned prompts must be added as a separate `PROMPT_VERSION`.
-- Results are computed for the first two raters of a pack (agreement); per-rater and pooled rates cover all raters.
-- No authentication; anyone on the network with the URL can rate or delete packs.
+- No OCR: scanned PDF pages are skipped with a warning. Old `.ppt` files are not supported.
+- A small local model may produce more recall questions than a large cloud model.
+- With three topics per pack there are at most three links, so link statistics are thin, and a pack with a single file can only produce within-chapter links.
+- No authentication: anyone on the network with the URL can rate or delete packs.
+
+## What the testers said
+
+Six students rated the generated output. Artem facilitated, Miguel took notes and Jonathan observed.
+
+- **The strongest prototype of the testing campaign.** It averaged 4.5 out of 5.
+- **It saves work.** Compared with writing their own questions, the generated ones scored 4.3 out of 5.
+- **Trust needs a source.** Trust in the questions as exam preparation was more moderate, at 3.8 out of 5. Three of six asked to see the slide or PDF passage each question came from.
+- **Students want more than definitions.** Five of six wanted "how" and application questions, four wanted questions that connect topics, and only three valued definitions.
+
+The hypothesis is mostly verified: generating questions from the student's own material is worth it, but each question should show where it came from, and the lean towards recall that we predicted is the weakness that matters most. Keeping only three topics per pack left too few cross-chapter links to judge whether they feel random.
