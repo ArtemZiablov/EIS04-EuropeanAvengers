@@ -26,14 +26,14 @@ each was tested with six participants, 36 test sessions in total.
 
 ## The six prototypes
 
-| Prototype | What it tests | Avg. rating | Verdict |
-| --- | --- | --- | --- |
-| [CFP 1](prototypes/CFP1) From my material | Can an LLM turn a real course pack into exam-like questions and topic links? | 4.5 | Mostly verified |
-| [CEP 2](prototypes/CEP2) What the feedback says | Does evidence-backed per-topic feedback beat a bare A–F grade? | 4.3 | Verified |
-| [CEP 1](prototypes/CEP1) The TTS examiner | Does a voice create pressure, and do adaptive follow-ups beat a fixed list? | 4.2 | Verified for adaptivity, not for pressure |
-| [CFP 2](prototypes/CFP2) Clear or not? | Can a model tell a clear spoken answer from a shaky one, from the transcript alone? | 4.2 | Partly verified |
-| [Dark Horse 2](prototypes/DarkHorse2) No questions | Does free talking surface gaps without any probing? | 4.2 | Partly verified |
-| [Dark Horse 1](prototypes/DarkHorse1) Argue against the AI | Does reversing the roles expose gaps? | 3.2 | Not verified |
+| Prototype | What it tests | Avg. rating |
+| --- | --- | --- |
+| [CFP 1](prototypes/CFP1) From my material | Can an LLM turn a real course pack into exam-like questions and topic links? | 4.5 |
+| [CEP 2](prototypes/CEP2) What the feedback says | Does evidence-backed per-topic feedback beat a bare A–F grade? | 4.3 |
+| [CEP 1](prototypes/CEP1) The TTS examiner | Does a voice create pressure, and do adaptive follow-ups beat a fixed list? | 4.2 |
+| [CFP 2](prototypes/CFP2) Clear or not? | Can a model tell a clear spoken answer from a shaky one, from the transcript alone? | 4.2 |
+| [Dark Horse 2](prototypes/DarkHorse2) No questions | Does free talking surface gaps without any probing? | 4.2 |
+| [Dark Horse 1](prototypes/DarkHorse1) Argue against the AI | Does reversing the roles expose gaps? | 3.2 |
 
 Full test design, results and discussion are in the report; the raw responses
 are in [`exercises/6-test/`](exercises/6-test).
